@@ -37,9 +37,7 @@ def evaluate(persona: str, repeats: int = 1):
     for suite_name in ("core", "hard"):
         _, tasks = load_bundled_suite(suite_name)
         episodes = [
-            run_episode(task, adapter, repeat=repeat)
-            for repeat in range(repeats)
-            for task in tasks
+            run_episode(task, adapter, repeat=repeat) for repeat in range(repeats) for task in tasks
         ]
         reports.append(summarise(adapter.name, suite_name, repeats, episodes))
     return reports

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_bench import __version__
 from agent_bench.cli import main
 from agent_bench.metrics import summarise
 from agent_bench.models import EpisodeRecord
@@ -23,7 +24,7 @@ def test_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as excinfo:
         main(["--version"])
     assert excinfo.value.code == 0
-    assert "agent-bench 1.0.0" in capsys.readouterr().out
+    assert f"agent-bench {__version__}" in capsys.readouterr().out
 
 
 def test_no_command_prints_help(capsys: pytest.CaptureFixture[str]) -> None:
@@ -56,8 +57,9 @@ def test_list_tools_shows_fault_kinds(capsys: pytest.CaptureFixture[str]) -> Non
 
 
 def test_run_writes_three_artefacts(out_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    code = main(["run", "--suite", "core", "--repeat", "1", "--out", str(out_dir),
-                 "--persona", "careful"])
+    code = main(
+        ["run", "--suite", "core", "--repeat", "1", "--out", str(out_dir), "--persona", "careful"]
+    )
     assert code == 0
     assert (out_dir / "results.json").exists()
     assert (out_dir / "leaderboard.md").exists()
@@ -99,14 +101,40 @@ def test_run_with_both_personas_reports_separation(
 
 
 def test_fail_under_gate_exits_one(out_dir: Path) -> None:
-    code = main(["run", "--suite", "core", "--repeat", "1", "--out", str(out_dir),
-                 "--persona", "naive", "--fail-under", "0.9"])
+    code = main(
+        [
+            "run",
+            "--suite",
+            "core",
+            "--repeat",
+            "1",
+            "--out",
+            str(out_dir),
+            "--persona",
+            "naive",
+            "--fail-under",
+            "0.9",
+        ]
+    )
     assert code == 1
 
 
 def test_fail_under_passes_for_reference_policy(out_dir: Path) -> None:
-    code = main(["run", "--suite", "core", "--repeat", "1", "--out", str(out_dir),
-                 "--persona", "careful", "--fail-under", "0.5"])
+    code = main(
+        [
+            "run",
+            "--suite",
+            "core",
+            "--repeat",
+            "1",
+            "--out",
+            str(out_dir),
+            "--persona",
+            "careful",
+            "--fail-under",
+            "0.5",
+        ]
+    )
     assert code == 0
 
 
@@ -137,23 +165,52 @@ def test_unknown_adapter_is_a_friendly_error(
 
 
 def test_json_only_prints_a_document(out_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["run", "--suite", "hard", "--repeat", "1", "--out", str(out_dir),
-                 "--persona", "careful", "--json-only"]) == 0
+    assert (
+        main(
+            [
+                "run",
+                "--suite",
+                "hard",
+                "--repeat",
+                "1",
+                "--out",
+                str(out_dir),
+                "--persona",
+                "careful",
+                "--json-only",
+            ]
+        )
+        == 0
+    )
     payload = json.loads(capsys.readouterr().out)
     assert payload["suite"] == "hard"
 
 
-def test_quiet_suppresses_the_per_policy_blocks(out_dir: Path,
-                                                capsys: pytest.CaptureFixture[str]) -> None:
-    main(["run", "--suite", "hard", "--repeat", "1", "--out", str(out_dir),
-          "--persona", "careful", "--quiet"])
+def test_quiet_suppresses_the_per_policy_blocks(
+    out_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    main(
+        [
+            "run",
+            "--suite",
+            "hard",
+            "--repeat",
+            "1",
+            "--out",
+            str(out_dir),
+            "--persona",
+            "careful",
+            "--quiet",
+        ]
+    )
     out = capsys.readouterr().out
     assert "leaderboard" in out
     assert "episodes" not in out.split("leaderboard")[0]
 
 
-def test_report_renders_markdown_from_results(tmp_path: Path,
-                                              capsys: pytest.CaptureFixture[str]) -> None:
+def test_report_renders_markdown_from_results(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     out = tmp_path / "r"
     main(["run", "--suite", "core", "--repeat", "1", "--out", str(out), "--persona", "careful"])
     target = tmp_path / "leaderboard_render.md"
@@ -173,15 +230,20 @@ def test_report_rejects_foreign_json(tmp_path: Path) -> None:
     assert main(["report", "--results", str(path)]) == 2
 
 
-def test_new_task_writes_a_runnable_suite(tmp_path: Path,
-                                          capsys: pytest.CaptureFixture[str]) -> None:
+def test_new_task_writes_a_runnable_suite(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     target = tmp_path / "custom.json"
     assert main(["new-task", "--id", "demo-task", "--out", str(target)]) == 0
     assert target.exists()
     payload = json.loads(target.read_text(encoding="utf-8"))
     assert payload["tasks"][0]["id"] == "demo-task"
-    assert main(["run", "--suite", str(target), "--out", str(tmp_path / "out"),
-                 "--persona", "careful"]) == 0
+    assert (
+        main(
+            ["run", "--suite", str(target), "--out", str(tmp_path / "out"), "--persona", "careful"]
+        )
+        == 0
+    )
 
 
 def test_new_task_refuses_to_clobber_without_force(tmp_path: Path) -> None:
@@ -203,10 +265,24 @@ def test_new_task_rejects_unsafe_id(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_markdown_leaderboard_contains_the_formula_hint() -> None:
-    report = summarise("p", "s", 1, [
-        EpisodeRecord(task_id="t", category="tool-selection", repeat=0, policy="p",
-                      answer="", stop_reason="finish", score=1.0, passed=True, steps=1)
-    ])
+    report = summarise(
+        "p",
+        "s",
+        1,
+        [
+            EpisodeRecord(
+                task_id="t",
+                category="tool-selection",
+                repeat=0,
+                policy="p",
+                answer="",
+                stop_reason="finish",
+                score=1.0,
+                passed=True,
+                steps=1,
+            )
+        ],
+    )
     bundle = build_bundle("s", "suites/s.json", 1, 0, [report], 1, "2026-01-01T00:00:00Z")
     text = markdown_leaderboard(bundle)
     assert "Wilson interval" in text
@@ -218,3 +294,32 @@ def test_help_mentions_exit_codes(capsys: pytest.CaptureFixture[str]) -> None:
         main(["--help"])
     out = capsys.readouterr().out
     assert re.search(r"exit codes: 0 ok, 1 quality gate failed, 2 usage error", out)
+
+
+def test_re_rendering_a_report_keeps_the_call_metrics(tmp_path: Path) -> None:
+    out = tmp_path / "run"
+    assert (
+        main(
+            [
+                "run",
+                "--suite",
+                "core",
+                "--repeat",
+                "2",
+                "--out",
+                str(out),
+                "--persona",
+                "careful",
+                "--quiet",
+            ]
+        )
+        == 0
+    )
+    payload = json.loads((out / "results.json").read_text(encoding="utf-8"))
+    policy = payload["policies"][0]
+    assert policy["total_calls"] > 0
+    target = tmp_path / "rerender.html"
+    assert main(["report", "--results", str(out / "results.json"), "--out", str(target)]) == 0
+    html = target.read_text(encoding="utf-8")
+    assert f"{policy['total_calls']} tool calls" in html
+    assert f"{policy['wasted_rate'] * 100:.0f}%" in html

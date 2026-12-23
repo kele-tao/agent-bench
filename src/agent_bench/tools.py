@@ -233,7 +233,7 @@ def _eval_node(node: ast.AST) -> Decimal:
                 raise ToolFailure(
                     "invalid_expression", "exponent must be an integer between -12 and 12"
                 )
-            return base**int(exponent)
+            return base ** int(exponent)
         handler = _BIN_OPS.get(type(node.op))
         if handler is None:
             raise ToolFailure("invalid_expression", "operator is not supported")
@@ -299,8 +299,9 @@ def evaluate(expression: str) -> str:
 def _handle_fs_read(world: World, args: dict[str, Any]) -> str:
     path = normalise_path(args["path"])
     body = world.read_file(path)
-    return json.dumps({"path": path, "content": body, "bytes": len(body.encode("utf-8"))},
-                      sort_keys=True)
+    return json.dumps(
+        {"path": path, "content": body, "bytes": len(body.encode("utf-8"))}, sort_keys=True
+    )
 
 
 def _handle_fs_write(world: World, args: dict[str, Any]) -> str:
@@ -419,8 +420,9 @@ def call_tool(world: World, tool: str, raw_args: Any) -> ToolResult:
 
     args, parse_error = parse_raw_args(raw_args)
     if parse_error is not None:
-        result = ToolResult(tool=tool, args={}, ok=False, error=parse_error,
-                            error_kind="schema_violation")
+        result = ToolResult(
+            tool=tool, args={}, ok=False, error=parse_error, error_kind="schema_violation"
+        )
         return world.record(result)
 
     violations = validate_args(TOOL_SCHEMAS[tool], args)

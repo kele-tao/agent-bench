@@ -39,8 +39,9 @@ def _arg_signature(tool: str, args: Any) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
 
-def run_episode(task: Task, adapter: Adapter, repeat: int = 0,
-                max_repeats: int = 3) -> EpisodeRecord:
+def run_episode(
+    task: Task, adapter: Adapter, repeat: int = 0, max_repeats: int = 3
+) -> EpisodeRecord:
     """Run a single task against a single adapter and return the record."""
 
     world = World.from_spec(

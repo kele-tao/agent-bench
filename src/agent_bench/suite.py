@@ -97,6 +97,7 @@ def parse_suite(raw: Any, source: str = "<memory>") -> tuple[str, list[Task]]:
         tasks.append(task)
     return name, tasks
 
+
 def parse_task(entry: Any, suite: str = "", source: str = "<task>") -> Task:
     """Validate one task definition."""
 
@@ -176,6 +177,7 @@ def parse_task(entry: Any, suite: str = "", source: str = "<task>") -> Task:
         suite=suite,
     )
 
+
 def _parse_grader(item: Any, task_id: str, source: str) -> Grader:
     if not isinstance(item, dict):
         raise _fail(f"{source}: task {task_id!r} grader entries must be objects")
@@ -236,8 +238,7 @@ def _validate_grader_params(task_id: str, kind: str, params: dict[str, Any], sou
     tool_scoped = ("tool_called", "tool_not_called", "max_calls_of_tool")
     if kind in tool_scoped and params["tool"] not in TOOL_SCHEMAS:
         raise _fail(
-            f"{source}: task {task_id!r} grader {kind!r} references unknown tool "
-            f"{params['tool']!r}"
+            f"{source}: task {task_id!r} grader {kind!r} references unknown tool {params['tool']!r}"
         )
     if kind == "used_tools":
         unknown = [tool for tool in params["tools"] if tool not in TOOL_SCHEMAS]
@@ -255,6 +256,7 @@ def _validate_grader_params(task_id: str, kind: str, params: dict[str, Any], sou
             raise _fail(
                 f"{source}: task {task_id!r} grader answer_matches has an invalid regex: {exc}"
             ) from exc
+
 
 def _validate_world(task_id: str, world: dict[str, Any], source: str) -> None:
     from .world import normalise_path

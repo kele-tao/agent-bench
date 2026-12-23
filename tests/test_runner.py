@@ -23,10 +23,18 @@ def make_task(**overrides) -> Task:
         },
         "world": {"files": {"/work/a.txt": "hello"}},
         "graders": [
-            {"kind": "answer_contains", "weight": 1.0,
-             "description": "mentions the content", "params": {"text": "hello"}},
-            {"kind": "tool_called", "weight": 1.0,
-             "description": "read the file", "params": {"tool": "fs_read"}},
+            {
+                "kind": "answer_contains",
+                "weight": 1.0,
+                "description": "mentions the content",
+                "params": {"text": "hello"},
+            },
+            {
+                "kind": "tool_called",
+                "weight": 1.0,
+                "description": "read the file",
+                "params": {"tool": "fs_read"},
+            },
         ],
     }
     payload.update(overrides)
@@ -171,7 +179,13 @@ def test_worlds_do_not_leak_between_episodes() -> None:
 def test_task_without_steps_reports_adapter_error() -> None:
     from agent_bench.models import Task
 
-    task = Task(id="x", category="tool-selection", title="t", instruction="do something useful",
-                graders=[], intent={})
+    task = Task(
+        id="x",
+        category="tool-selection",
+        title="t",
+        instruction="do something useful",
+        graders=[],
+        intent={},
+    )
     with pytest.raises(AdapterError):
         run_episode(task, ScriptedAdapter())

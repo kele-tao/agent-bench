@@ -10,6 +10,7 @@ cd agent-bench
 python -m pip install -e ".[dev]"
 pytest -q
 ruff check .
+ruff format --check .
 python -m agent_bench run --adapter scripted --suite core
 ```
 
@@ -25,8 +26,12 @@ python -m agent_bench run --adapter scripted --suite core
 4. **Every new task needs a grader that can fail.** A task that every policy
    passes measures nothing. Add it to `suites/core.json` or `suites/hard.json`
    and confirm the naive baseline still loses points.
-5. **Style:** `ruff check .` must be clean; line length is 100; public
-   functions have type hints.
+5. **Style:** `ruff check .` and `ruff format --check .` must be clean; line
+   length is 100; public functions have type hints.
+6. **A harness change must be checked against a baseline.** Run the suite before
+   and after, then `agent-bench compare --base before.json --head after.json`.
+   A drop in task success rate for any paired policy needs an explanation in the
+   pull request.
 
 ## Adding a task
 

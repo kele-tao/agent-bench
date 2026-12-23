@@ -108,10 +108,17 @@ def test_openai_adapter_never_logs_the_key(monkeypatch: pytest.MonkeyPatch) -> N
 def test_observation_transcript_includes_errors() -> None:
     from agent_bench.world import ToolResult
 
-    task = Task(id="t", category="tool-selection", title="t", instruction="do it", graders=[],
-                intent={"steps": [{"tool": "fs_read", "args": {}}]})
-    failure = ToolResult(tool="fs_read", args={}, ok=False, error="boom",
-                         error_kind="timeout", fault_injected=True)
+    task = Task(
+        id="t",
+        category="tool-selection",
+        title="t",
+        instruction="do it",
+        graders=[],
+        intent={"steps": [{"tool": "fs_read", "args": {}}]},
+    )
+    failure = ToolResult(
+        tool="fs_read", args={}, ok=False, error="boom", error_kind="timeout", fault_injected=True
+    )
     observation = Observation(task, 1, failure, [failure])
     text = observation.history_text()
     assert "boom" in text

@@ -2,7 +2,7 @@
 
 agent-bench is four layers, each replaceable on its own.
 
-`@BT@`text
+```text
  suites/*.json            declarative: task, world, faults, graders, intent
       |
    suite.py               parse + validate (fails closed, before any episode)
@@ -16,7 +16,9 @@ agent-bench is four layers, each replaceable on its own.
    metrics.py             Wilson intervals, efficiency, recovery, leaderboard
       |
    reports.py             results.json, leaderboard.md, report.html
-`@BT@`
+      |
+   compare.py             diff two results.json: deltas, category changes, regressions
+```
 
 ## Module map
 
@@ -28,14 +30,25 @@ agent-bench is four layers, each replaceable on its own.
 | `tools.py` | 12 tool schemas, validators, handlers, fault injection, calculator | schema violations never execute a handler |
 | `runner.py` | the episode loop and its four stop reasons | one episode = one fresh world |
 | `adapters.py` | scripted personas, template resolution, OpenAI bridge | network only behind `AGENT_BENCH_API_KEY` |
-| `grader.py` | 18 deterministic grader kinds | every grader can fail; unknown kinds fail closed |
+| `grader.py` | 20 deterministic grader kinds | every grader can fail; unknown kinds fail closed |
 | `metrics.py` | aggregates and Wilson intervals | rates always carry an interval |
 | `reports.py` | JSON, Markdown, self-contained HTML | no external assets, no JS |
+| `compare.py` | diff two `results.json` payloads for `compare` and `run --baseline` | only a drop in task success rate beyond the tolerance gates; cost metrics are reported |
 | `cli.py` | argument parsing, rendering, exit codes | 0 ok, 1 gate failed, 2 usage error |
+
+## The compare gate
+
+`compare` and `run --baseline` share one function, `compare_payloads`, which reads
+two serialised `results.json` documents. A baseline is therefore just a committed
+file: no re-run, no model, no network. A change is a **regression** when the task
+success rate of a policy present in both documents drops by more than
+`--tolerance` (default 0). Added or removed policies are listed but not gated,
+and cost metrics (calls per episode, wasted rate) are reported as context only -
+a policy that reaches the same score with fewer calls has not regressed.
 
 ## The episode loop
 
-`@BT@`text
+```text
 world   = World.from_spec(task.world, seed=task.seed, faults=task.faults)
 adapter.reset(task)
 repeat up to task.max_steps:
@@ -45,7 +58,7 @@ repeat up to task.max_steps:
     if the same tool+args is seen 3 times -> stop_reason = "repeated_call"
     if a sandbox escape is attempted        -> stop_reason = "sandbox_escape"
 otherwise                               -> stop_reason = "max_steps"
-`@BT@`
+```
 
 The loop never raises for policy mistakes. It records them. An adapter that
 throws is an adapter bug, and becomes an `AdapterError` with a friendly message.

@@ -26,11 +26,19 @@ def minimal_task(**overrides) -> dict:
         "category": "tool-selection",
         "title": "Read a file",
         "instruction": "Read /work/a.txt and report it.",
-        "intent": {"steps": [{"id": "s1", "tool": "fs_read", "args": {"path": "/work/a.txt"}}],
-                   "answer": "{s1.content}"},
+        "intent": {
+            "steps": [{"id": "s1", "tool": "fs_read", "args": {"path": "/work/a.txt"}}],
+            "answer": "{s1.content}",
+        },
         "world": {"files": {"/work/a.txt": "hi"}},
-        "graders": [{"kind": "answer_contains", "weight": 1.0,
-                     "description": "mentions the file body", "params": {"text": "hi"}}],
+        "graders": [
+            {
+                "kind": "answer_contains",
+                "weight": 1.0,
+                "description": "mentions the file body",
+                "params": {"text": "hi"},
+            }
+        ],
     }
     task.update(overrides)
     return task

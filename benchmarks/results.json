@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "suites": {
     "core": {
       "scripted": {
@@ -806,18 +806,18 @@
   },
   "timing": {
     "core": {
-      "median_ms": 2.38,
+      "median_ms": 1.09,
       "runs": 5
     },
     "hard": {
-      "median_ms": 1.29,
+      "median_ms": 0.68,
       "runs": 5
     },
     "synthetic_200_tasks": {
-      "median_ms": 43.61,
+      "median_ms": 21.97,
       "runs": 1,
       "tasks": 200
     }
   },
-  "tests": 182
+  "tests": 213
 }

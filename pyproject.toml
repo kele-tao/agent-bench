@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent_bench"
-version = "1.0.0"
-description = "Offline, deterministic benchmark for tool-using LLM agents: 17 tasks, 12 mock tools, injected failures and Wilson intervals."
+version = "1.1.0"
+description = "Offline, deterministic benchmark for tool-using LLM agents: 17 tasks, 12 tools, injected failures and Wilson intervals."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

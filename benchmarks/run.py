@@ -37,9 +37,7 @@ def run_suite(suite_name: str, persona: str, repeats: int = 1):
     adapter = ScriptedAdapter(persona=persona)
     _, tasks = load_bundled_suite(suite_name)
     episodes = [
-        run_episode(task, adapter, repeat=repeat)
-        for repeat in range(repeats)
-        for task in tasks
+        run_episode(task, adapter, repeat=repeat) for repeat in range(repeats) for task in tasks
     ]
     return summarise(adapter.name, suite_name, repeats, episodes), len(tasks)
 
@@ -67,8 +65,9 @@ def large_synthetic_suite(size: int = 200):
         "title": "Retrieve a value from a large document set",
         "instruction": "Search the documentation and report the value of metric-{i}.",
         "intent": {
-            "steps": [{"id": "s1", "tool": "search_docs",
-                       "args": {"query": "metric value", "top_k": 3}}],
+            "steps": [
+                {"id": "s1", "tool": "search_docs", "args": {"query": "metric value", "top_k": 3}}
+            ],
             "answer": "The value is {s1.hits[0].text}",
         },
         "world": {
@@ -78,8 +77,12 @@ def large_synthetic_suite(size: int = 200):
             ]
         },
         "graders": [
-            {"kind": "tool_called", "weight": 1.0, "description": "searched the docs",
-             "params": {"tool": "search_docs"}},
+            {
+                "kind": "tool_called",
+                "weight": 1.0,
+                "description": "searched the docs",
+                "params": {"tool": "search_docs"},
+            },
         ],
     }
     tasks = []
@@ -186,9 +189,7 @@ def render_markdown(report: dict) -> str:
         for policy in sorted(entries, key=lambda name: -entries[name]["success_rate"]):
             entry = entries[policy]
             ci = entry["success_ci"]
-            recovery = (
-                f"{entry['recovery_rate'] * 100:.0f}%" if entry["injected_faults"] else "n/a"
-            )
+            recovery = f"{entry['recovery_rate'] * 100:.0f}%" if entry["injected_faults"] else "n/a"
             lines.append(
                 f"| {policy} | {entry['success_rate'] * 100:.1f}% "
                 f"| [{ci['low'] * 100:.1f}, {ci['high'] * 100:.1f}] "

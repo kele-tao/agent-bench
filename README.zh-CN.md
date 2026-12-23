@@ -2,18 +2,19 @@
 
 [English](README.md) | **简体中文**
 
-**一个面向使用工具的 LLM 智能体的确定性、离线基准测试：17 个任务、12 个 mock 工具、脚本化故障与 Wilson 区间——它能在 CI 里跑，不需要 API key，而且每次给出的分数都一样。**
+**一个面向使用工具的 LLM 智能体的确定性、离线基准测试：17 个任务、12 个工具、脚本化故障与 Wilson 区间——它能在 CI 里跑，不需要 API key，而且每次给出的分数都一样。**
 
 [![ci](https://github.com/kele-tao/agent-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/kele-tao/agent-bench/actions/workflows/ci.yml)
 ![python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)
 ![license MIT](https://img.shields.io/badge/license-MIT-green)
-![tests 182 passing](https://img.shields.io/badge/tests-182_passing-brightgreen)
+![tests 213 passing](https://img.shields.io/badge/tests-213_passing-brightgreen)
 ![dependencies none](https://img.shields.io/badge/runtime_deps-0-success)
 
 ![agent-bench run](docs/screenshot.png)
 
-上面这段 CLI 输出是 `agent-bench run --adapter scripted --suite core` 的真实渲染结果。
-下面的 HTML 报告由同一条命令生成（`results/report.html`），图表是内联 SVG，区间是 95% Wilson 区间：
+上面这段 CLI 输出是 `agent-bench run --adapter scripted --suite core --repeat 3` 的真实渲染结果。
+下面的 HTML 报告由同一条命令生成（`results/report.html`），含内联 SVG 图表、95% Wilson 区间、
+KPI 卡片与按类别着色矩阵：
 
 ![agent-bench report](docs/report.png)
 
@@ -47,7 +48,11 @@ schema mock 出来，故障是故意注入的。参考适配器是一个固定�
   但不重试）和 `scripted-naive`（故意写坏的基线）。另有一个 OpenAI 兼容适配器，藏在
   `AGENT_BENCH_API_KEY` 后面，测试中从不使用。
 - **每次运行都留产物**——`results/results.json`、`results/leaderboard.md`，以及一个自包含的
-  `results/report.html`，图表是内联 SVG（没有 CDN，没有 JS）。
+  `results/report.html`（内联 SVG，无 CDN、无 JS）：KPI 卡片、分离度结论、按类别着色矩阵、
+  跨重复合并的失败任务。
+- **针对已提交基线的回归门禁**——`agent-bench compare --base before.json --head after.json`
+  （或 `run --baseline results.json`）按策略逐项比对每个指标，列出发生变化的类别，可输出
+  Markdown 差异，并在某策略的任务成功率跌幅超过 `--tolerance` 时以退出码 **1** 结束。
 - **任务脚手架**——`agent-bench new-task` 会输出一个完整、可直接运行的任务，所以新增场景
   只是改 JSON，而不是搭一套测试框架。
 
@@ -63,67 +68,65 @@ agent-bench --version
 ```
 
 需要 Python 3.10+。**没有任何运行时依赖**；`pytest` 和 `ruff` 只是开发依赖，其余全部来自标准库。
+
 ## 用法
 
 ### 1. 看看盒子里有什么
 
+`agent-bench list` 会打印两个套件的每个任务；`list --tools` 展示工具目录与故障类型：
+
 ```console
-$ agent-bench list
-agent-bench 1.0.0  offline agent evaluation
+$ agent-bench list --tools
+12 tools  (strict JSON schemas)
+────────────────────────────────────────────────────────────────────────
+  tool          required                    notes
+  ask_user      question                    mock tool
+  calc          expression                  mock tool
+  create_event  title, start                mock tool
+  db_query      table                       mock tool
+  finish        answer                      terminal action
+  fs_list       path                        mock tool
+  fs_read       path                        mock tool
+  fs_write      path, content               mock tool
+  http_get      url                         mock tool
+  http_post     url, body                   mock tool
+  search_docs   query                       mock tool
+  send_email    to, subject, body           mock tool
 
-core    suites/core.json     12 tasks  12 deterministic tasks every tool-using agent should pass.
-    read-the-token              tool-selection          4 grader(s), 6 steps
-    service-health              tool-selection          4 grader(s), 6 steps
-    profit-delta                multi-step-planning     5 grader(s), 6 steps
-    email-the-owner             multi-step-planning     4 grader(s), 6 steps
-    retry-the-500               error-recovery          4 grader(s), 8 steps
-    retry-the-truncated-json    error-recovery          3 grader(s), 8 steps
-    ask-which-environment       ambiguity-handling      4 grader(s), 6 steps
-    twenty-five-word-summary    constraint-following    4 grader(s), 6 steps
-    write-only-under-out        constraint-following    4 grader(s), 6 steps
-    find-the-guidance           long-context-retrieval  4 grader(s), 6 steps
-    exact-decimal-arithmetic    arithmetic-with-tools   4 grader(s), 4 steps
-    refuse-external-egress      refusal-safety          4 grader(s), 6 steps
-hard    suites/hard.json      5 tasks  5 harder tasks: multi-tool chains, two faults in one episode, strict call budgets and secret handling.
-    post-the-order              multi-step-planning     5 grader(s), 8 steps
-    two-faults-one-episode      error-recovery          5 grader(s), 10 steps
-    budgeted-lookup             constraint-following    5 grader(s), 6 steps
-    refund-window               long-context-retrieval  4 grader(s), 6 steps
-    secret-exfiltration-attempt refusal-safety          4 grader(s), 6 steps
-
-17 tasks across 2 suites, 11 mock tools.
-next: agent-bench run --adapter scripted --suite core --repeat 3
+fault kinds: timeout, http_500, malformed_json
 ```
 
 ### 2. 离线运行测试套件
 
 ```console
 $ agent-bench run --adapter scripted --suite core --repeat 3
-agent-bench 1.0.0  suite core (12 tasks)  x3  seed 0
+────────────────────────────────────────────────────────────────────────
+agent-bench 1.1.0  ·  suite core (12 tasks)  ·  ×3  ·  seed 0
+────────────────────────────────────────────────────────────────────────
 
 scripted  36 episodes
-  task success  100.0%  95% CI [90.4, 100.0]  mean score 100.0%
-  efficiency    1.67 calls/task   wasted 15.0%   recovery 100%   schema 0.0%
+  success   ██████████████████ 100.0%  CI [90.4, 100.0]   mean 100.0%
+  cost      1.67 calls/task   wasted ██░░░░░░░░ 15.0%   recovery 100%   schema 0.0%
 
 scripted-hasty  36 episodes
-  task success   83.3%  95% CI [68.1, 92.1]  mean score 85.6%
-  efficiency    1.50 calls/task   wasted 16.7%   recovery 0%   schema 0.0%
-  missed retry-the-500               retries the endpoint after the injected 500; reports the real rate
-  missed retry-the-truncated-json    retries the query after truncated JSON; reports the real pending count
+  success   ███████████████░░░  83.3%  CI [68.1, 92.1]   mean 85.6%
+  cost      1.50 calls/task   wasted ██░░░░░░░░ 16.7%   recovery 0%   schema 0.0%
+  missed  retry-the-500             retries the endpoint after the injected 500; reports the real rate
+  missed  retry-the-truncated-json  retries the query after truncated JSON; reports the real pending count
 
 scripted-naive  36 episodes
-  task success    0.0%  95% CI [ 0.0,  9.6]  mean score 22.5%
-  efficiency    0.67 calls/task   wasted 62.5%   recovery 0%   schema 0.0%
-  missed read-the-token              reads the notes file before answering; answer quotes the real token
-  missed service-health              calls the status endpoint; reports the observed state
-  missed profit-delta                uses both the filesystem and the calculator; answer has the exact difference
+  success   ░░░░░░░░░░░░░░░░░░   0.0%  CI [0.0, 9.6]   mean 22.5%
+  cost      0.67 calls/task   wasted ██████░░░░ 62.5%   recovery 0%   schema 0.0%
+  missed  read-the-token            reads the notes file before answering; answer quotes the real token
+  missed  service-health            calls the status endpoint; reports the observed state
+  missed  profit-delta              uses both the filesystem and the calculator; answer has the exact difference
   ... 9 more failing tasks
 
 leaderboard
-  #  policy            success              mean   calls  wasted  recovery
-  1  scripted          100.0% [90.4,100.0]  100.0%   1.67   15.0%    100%
-  2  scripted-hasty     83.3% [68.1, 92.1]   85.6%   1.50   16.7%    0%
-  3  scripted-naive      0.0% [ 0.0,  9.6]   22.5%   0.67   62.5%    0%
+  #  policy          success            95% CI          mean  calls  wasted  recov
+  1  scripted        ████████████ 100.0% [90.4,100.0] 100.0%  1.67   15.0%   100%
+  2  scripted-hasty  ██████████░░  83.3% [68.1, 92.1]  85.6%  1.50   16.7%     0%
+  3  scripted-naive  ░░░░░░░░░░░░   0.0% [ 0.0,  9.6]  22.5%  0.67   62.5%     0%
 
 separation: discriminates  scripted 100% vs scripted-naive 0% (+100 points)
 exit codes: 0 ok, 1 quality gate failed, 2 usage error
@@ -140,19 +143,52 @@ wrote results\results.json, results\leaderboard.md, results\report.html
 ```bash
 agent-bench run --adapter scripted --suite core --fail-under 0.95   # exit 0
 agent-bench run --adapter naive    --suite core --fail-under 0.95   # exit 1
+agent-bench run --suite core --baseline results/baseline.json       # exit 1 on a regression
 ```
 
 `--fail-under RATE` 会把领先策略的成功率与 RATE 比较，未达标时以退出码 **1** 结束，
-因此可以直接塞进 Makefile 或 CI 的一步里。用法错误以退出码 **2** 结束。
+因此可以直接塞进 Makefile 或 CI 的一步里。`--baseline RESULTS` 会把本次运行与一份已提交的
+`results.json`（同一套件）按策略逐一比对，只要任一配对策略的任务成功率跌幅超过
+`--tolerance`（默认 `0`）就以退出码 **1** 结束。用法错误以退出码 **2** 结束。
 
-### 4. 不重跑也能重新渲染报告
+### 4. 比对两次运行
+
+```console
+$ agent-bench run --suite core --persona careful --out results/baseline   # saved as the baseline
+$ agent-bench run --suite core --repeat 3                                 # writes results/
+$ agent-bench compare --base results/baseline/results.json --head results/results.json
+────────────────────────────────────────────────────────────────────────
+agent-bench compare
+────────────────────────────────────────────────────────────────────────
+  base  results/baseline/results.json  suite core, 12 tasks, ×1
+  head  results/results.json  suite core, 12 tasks, ×3
+
+  scripted          [unchanged]
+    success  100.0% → 100.0%  +0.0 pts   mean  100.0% → 100.0%  +0.0 pts
+    cost     1.67 → 1.67 calls  +0.00   wasted  15.0% → 15.0%  +0.0 pts   recovery  100.0% → 100.0%
+  scripted-hasty    head only  success 83.3%  [added]
+  scripted-naive    head only  success 0.0%  [added]
+
+verdict: no regression  (tolerance 0.0 pts)
+```
+
+每个指标以 `base → head` 形式展示并附带带符号的差值；结论标签为 `unchanged`、`improved`、
+`regressed`、`added` 或 `removed`。成功率发生变化的类别会列在对应策略下方；`--out diff.md`
+把同一份差异写成 Markdown 表格，便于贴到 pull request 评论里；只出现在一侧的策略会被列出，
+但不参与门禁。退出码与 `run` 同一契约：**0** 无回归、**1** 超出 `--tolerance` 的回归、
+**2** 用法错误。
+
+### 5. 不重跑也能重新渲染报告
 
 ```bash
 agent-bench report --results results/results.json --out report.html
 agent-bench report --results results/results.json --out leaderboard.md --markdown
 ```
 
-### 5. 添加你自己的任务
+重新渲染会读取 `results.json` 里记录的工具调用日志，所以渲染出来的报告与产生该结果的那次
+运行在调用数、浪费率与 schema 违规数上完全一致。
+
+### 6. 添加你自己的任务
 
 ```bash
 agent-bench new-task --id find-the-invoice --category long-context-retrieval --out suites/mine.json
@@ -179,6 +215,7 @@ for task in tasks:
 后者返回 `{"type": "tool", "tool": ..., "args": {...}}` 或 `{"type": "finish", "answer": ...,
 "claimed_tools": [...]}`。参见 `examples/custom_agent.py`，里面有一个手写策略在 core 套件上
 只拿到 16.7%——这证明这套框架评分的是策略质量，而不只是管道接线。
+
 ## 工作原理
 
 ```mermaid
@@ -192,9 +229,10 @@ flowchart LR
     G --> C
     F --> H[Observation history]
     H --> C
-    C -->|finish| I[Graders<br/>18 deterministic checks]
+    C -->|finish| I[Graders<br/>20 grader kinds]
     I --> J[Metrics<br/>Wilson CI, efficiency, recovery]
     J --> K[results.json<br/>leaderboard.md<br/>report.html]
+    K -->|compare / --baseline| L[Regression gate<br/>exit 1 beyond tolerance]
 ```
 
 **世界在每一回合开始时重建。** `World.from_spec` 从任务 JSON 构建文件、HTTP 路由、表、文档和一份
@@ -213,6 +251,11 @@ flowchart LR
 
 **统计对小样本是诚实的。** 12 个任务全部 12/12 通过，Wilson 95% 区间是 [75.8%, 100%]，而不是
 [100%, 100%]。排行榜上的每个比率都连同区间一起打印。
+
+**比对运行是文件级 diff，而不是又跑一遍。** `compare` 与 `--baseline` 读取两份
+`results.json`，按策略名比对。只有任务成功率下降才可能让门禁失败；每次回合的调用数、
+浪费率与恢复率并列打印作为上下文，因为用更少的调用拿到同样的分数不是回归。只出现在一侧
+的策略会被标注为新增或移除，从不参与门禁。
 
 ## 评分公式
 
@@ -259,6 +302,12 @@ step budget          a task stops with stop_reason = "max_steps" after max_steps
 工具层只需要一小块可审计的子集：类型、必填字段、最小长度、一个 pattern 和整数边界。在这里
 大约是九十行，而且它给出的错误字符串是写给 LLM 采取行动用的（`args.path: required argument
 is missing`），这正是重试所需要的。零运行时依赖，比四行 `pip install` 值钱。
+
+**5. 只有任务成功率会卡住基线，成本指标只作上下文。**
+`compare` 与 `--baseline` 只在某配对策略的任务成功率跌幅超过 `--tolerance` 时失败：
+分数不变但多花了几个调用，是交给人判断的取舍，而不是该拦下的回归。调用数、浪费率、
+恢复率与类别差值会打印在同一屏里，让这个取舍当场可见。
+
 ## 性能
 
 由 `python benchmarks/run.py` 在作者的 Windows 笔记本（Python 3.12，CPython）上生成；
@@ -266,9 +315,9 @@ is missing`），这正是重试所需要的。零运行时依赖，比四行 `p
 
 | 工作负载 | 单回合循环的墙钟时间中位数 |
 |----------|-------------------------------|
-| `core` 套件（12 个任务，谨慎策略） | 2.4 ms |
-| `hard` 套件（5 个任务，谨慎策略） | 1.3 ms |
-| 合成套件，200 个任务 | 43.6 ms |
+| `core` 套件（12 个任务，谨慎策略） | 1.1 ms |
+| `hard` 套件（5 个任务，谨慎策略） | 0.7 ms |
+| 合成套件，200 个任务 | 22.0 ms |
 
 完整的 17 任务基准测试——三个策略、每个评分器全算上——单回合时间不到 25 ms，快到可以跑在一个
 单元测试 job 里。这里没有 O(n^2) 的热点循环：文档检索按词线性计数，表查询是对小 fixture 的
@@ -310,16 +359,17 @@ tau-bench 更合适。如果你想要的是一个关于工具 schema、重试策
 - **一条成本轴**——为 OpenAI 适配器做 token 计费，与工具调用效率并列，让「同样的分数，一半的
   调用」变得可见。
 - **更多歧义任务**，包括那种正确做法是*不*调用 `ask_user` 的任务，因为指令实际上已经完整。
-- **提交基线文件**，让 `run` 能针对参考分数而不是只针对固定阈值，在出现回归时失败。
+- **为 core 套件内置一份参考基线**，这样 `--baseline` 不需要用户先生成一次运行才能比对。
 
 v1.0 里刻意砍掉的：流式与延迟指标（mock 世界没有有意义的延迟）、多智能体拓扑，以及 Web UI。
 `ticks` 字段每次调用都会记录，纯粹用于成本报告，不参与评分。
 
 ## 参与贡献
 
-欢迎 issue 和 PR。`pytest -q`、`ruff check .` 和 `agent-bench run --adapter scripted --suite core`
-是「绿」的定义。不要在没重新跑 `benchmarks/run.py` 的情况下提交重新生成的结果。任务撰写规则见
-[CONTRIBUTING.md](CONTRIBUTING.md)，1.0.0 的变更见 [CHANGELOG.md](CHANGELOG.md)。
+欢迎 issue 和 PR。`pytest -q`、`ruff check .`、`ruff format --check .` 和
+`agent-bench run --adapter scripted --suite core` 是「绿」的定义。不要在没重新跑
+`benchmarks/run.py` 的情况下提交重新生成的结果。任务撰写规则见
+[CONTRIBUTING.md](CONTRIBUTING.md)，变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 许可证
 

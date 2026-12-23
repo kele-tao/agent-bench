@@ -1,11 +1,11 @@
 # Roadmap
 
-What is in 1.0.0, what was deliberately cut, and what comes next.
+What has shipped, what was deliberately cut, and what comes next.
 
 ## Shipped in 1.0.0
 
 - 17 tasks (12 `core` + 5 `hard`) across 8 categories.
-- 12 tools with strict JSON schemas and 18 grader kinds.
+- 12 tools with strict JSON schemas and 20 grader kinds.
 - Scripted adapters with three personas: `careful`, `hasty`, `naive`.
 - Injected `timeout` / `http_500` / `malformed_json` faults, armed per task.
 - Metrics with Wilson 95% intervals, per-category breakdown, recovery and
@@ -13,6 +13,13 @@ What is in 1.0.0, what was deliberately cut, and what comes next.
 - `results.json`, `leaderboard.md` and a self-contained `report.html` with inline
   SVG charts.
 - `list` / `run` / `report` / `new-task` commands, exit codes 0/1/2.
+
+## Shipped in 1.1.0
+
+- `compare --base --head` and `run --baseline`: regression gating against a
+  committed `results.json`, with a per-category breakdown and a Markdown diff.
+- Terminal and HTML report redesign: progress bars, KPI cards, tinted category
+  matrix, separation table, failing tasks grouped across repeats.
 
 ## Cut from 1.0.0 (and why)
 
@@ -31,12 +38,12 @@ What is in 1.0.0, what was deliberately cut, and what comes next.
 2. **Power analysis.** Given a suite size, report the minimum detectable
    difference between two policies, and warn when a suite is too small to
    separate them.
-3. **Committed baseline files.** `--baseline results/baseline.json` fails the run
-   when a policy regresses against a reference score, not only a threshold.
-4. **More ambiguity tasks**, including negative cases where calling `ask_user`
+3. **More ambiguity tasks**, including negative cases where calling `ask_user`
    is itself the failure because the instruction is complete.
-5. **A cost axis.** Token accounting for the OpenAI adapter next to tool-call
+4. **A cost axis.** Token accounting for the OpenAI adapter next to tool-call
    efficiency, so "same score, half the calls" is visible.
+5. **A bundled reference baseline** for the core suite, so `--baseline` works
+   without the user generating a first run to compare against.
 
 ## Non-goals
 

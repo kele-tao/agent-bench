@@ -190,14 +190,13 @@ class PolicyReport:
             "injected_faults": self.injected_faults,
             "recovered_faults": self.recovered_faults,
             "recovery_rate": round(self.recovery_rate, 6),
-            "categories": [
-                stats.to_dict() for stats in self.categories.values() if stats.episodes
-            ],
+            "categories": [stats.to_dict() for stats in self.categories.values() if stats.episodes],
         }
 
 
-def summarise(policy: str, suite: str, repeats: int,
-              episodes: Iterable[EpisodeRecord]) -> PolicyReport:
+def summarise(
+    policy: str, suite: str, repeats: int, episodes: Iterable[EpisodeRecord]
+) -> PolicyReport:
     """Fold a flat list of episodes into a report."""
 
     report = PolicyReport(policy=policy, suite=suite, repeats=repeats)
@@ -247,8 +246,7 @@ def compare_notes(careful: PolicyReport, naive: PolicyReport) -> list[str]:
         delta = good.success_rate - bad.success_rate
         if abs(delta) < 1e-9:
             notes.append(
-                f"{category}: no separation "
-                f"({good.interval.render()} vs {bad.interval.render()})"
+                f"{category}: no separation ({good.interval.render()} vs {bad.interval.render()})"
             )
         else:
             notes.append(

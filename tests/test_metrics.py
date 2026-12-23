@@ -14,11 +14,26 @@ from agent_bench.metrics import (
 from agent_bench.models import CallRecord, CheckOutcome, EpisodeRecord
 
 
-def episode(task_id: str, category: str, passed: bool, score: float | None = None,
-            calls: int = 1, failed: int = 0) -> EpisodeRecord:
+def episode(
+    task_id: str,
+    category: str,
+    passed: bool,
+    score: float | None = None,
+    calls: int = 1,
+    failed: int = 0,
+) -> EpisodeRecord:
     call_records = [
-        CallRecord(index=i, tool="fs_read", args={}, ok=i > failed, output="{}",
-                   error=None, error_kind=None, fault_injected=False, ticks=1)
+        CallRecord(
+            index=i,
+            tool="fs_read",
+            args={},
+            ok=i > failed,
+            output="{}",
+            error=None,
+            error_kind=None,
+            fault_injected=False,
+            ticks=1,
+        )
         for i in range(1, calls + 1)
     ]
     return EpisodeRecord(
@@ -97,9 +112,17 @@ def test_recovery_rate_uses_injected_faults() -> None:
 
 def test_schema_rate_counts_schema_violations() -> None:
     record = episode("a", "tool-selection", False, calls=4)
-    record.calls[0] = CallRecord(index=1, tool="fs_read", args={}, ok=False, output=None,
-                                 error="bad", error_kind="schema_violation",
-                                 fault_injected=False, ticks=1)
+    record.calls[0] = CallRecord(
+        index=1,
+        tool="fs_read",
+        args={},
+        ok=False,
+        output=None,
+        error="bad",
+        error_kind="schema_violation",
+        fault_injected=False,
+        ticks=1,
+    )
     report = summarise("p", "s", 1, [record])
     assert report.schema_violations == 1
     assert report.schema_rate == pytest.approx(0.25)

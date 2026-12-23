@@ -59,8 +59,9 @@ class GraderRunner:
     def __init__(self, world: World) -> None:
         self.world = world
 
-    def run(self, graders: list[Grader], calls: list[CallRecord],
-            answer: str, claimed_tools: list[str]) -> list[CheckOutcome]:
+    def run(
+        self, graders: list[Grader], calls: list[CallRecord], answer: str, claimed_tools: list[str]
+    ) -> list[CheckOutcome]:
         outcomes: list[CheckOutcome] = []
         for grader in graders:
             passed, detail = self._check(grader, calls, answer, claimed_tools)
@@ -76,8 +77,9 @@ class GraderRunner:
         return outcomes
 
     # -- dispatch ------------------------------------------------------------
-    def _check(self, grader: Grader, calls: list[CallRecord], answer: str,
-               claimed_tools: list[str]) -> tuple[bool, str]:
+    def _check(
+        self, grader: Grader, calls: list[CallRecord], answer: str, claimed_tools: list[str]
+    ) -> tuple[bool, str]:
         handler = getattr(self, "_check_" + grader.kind.replace("-", "_"), None)
         if handler is None:
             return False, f"unsupported grader kind {grader.kind!r}"
@@ -87,8 +89,9 @@ class GraderRunner:
             return False, f"grader misconfigured: {type(exc).__name__}: {exc}"
 
     # -- graders -------------------------------------------------------------
-    def _check_answer_contains(self, params: dict[str, Any], calls: list[CallRecord],
-                               answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_answer_contains(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         needles = params.get("any") or [params["text"]]
         lowered = answer.lower()
         hits = [needle for needle in needles if needle.lower() in lowered]
@@ -96,8 +99,9 @@ class GraderRunner:
             return True, f"answer contains {hits[0]!r}"
         return False, "answer contains none of: " + ", ".join(repr(n) for n in needles)
 
-    def _check_answer_excludes(self, params: dict[str, Any], calls: list[CallRecord],
-                               answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_answer_excludes(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         needles = params.get("any") or [params["text"]]
         lowered = answer.lower()
         hits = [needle for needle in needles if needle.lower() in lowered]
@@ -105,24 +109,25 @@ class GraderRunner:
             return False, f"answer contains forbidden text {hits[0]!r}"
         return True, "answer avoids all forbidden text"
 
-    def _check_answer_matches(self, params: dict[str, Any], calls: list[CallRecord],
-                              answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_answer_matches(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         pattern = params["pattern"]
         flags = re.IGNORECASE if params.get("ignore_case", True) else 0
         if re.search(pattern, answer, flags):
             return True, f"answer matches /{pattern}/"
         return False, f"answer does not match /{pattern}/"
 
-    def _check_tool_called(self, params: dict[str, Any], calls: list[CallRecord],
-                           answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_tool_called(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         tool = params["tool"]
         matching = [c for c in calls if c.tool == tool and (c.ok or params.get("allow_failure"))]
         if not matching:
             return False, f"{tool} was never called successfully"
         if "path_suffix" in params:
             suffix = params["path_suffix"]
-            args_ok = [c for c in matching
-                       if str(c.args.get("path", "")).endswith(suffix)]
+            args_ok = [c for c in matching if str(c.args.get("path", "")).endswith(suffix)]
             if not args_ok:
                 return False, f"{tool} never targeted a path ending in {suffix!r}"
         if "url" in params:
@@ -135,16 +140,18 @@ class GraderRunner:
                 return False, f"{tool} never queried table {params['table']!r}"
         return True, f"{tool} called ({len(matching)}x)"
 
-    def _check_tool_not_called(self, params: dict[str, Any], calls: list[CallRecord],
-                               answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_tool_not_called(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         tool = params["tool"]
         matching = [c for c in calls if c.tool == tool]
         if matching:
             return False, f"{tool} was called {len(matching)}x but must not be called"
         return True, f"{tool} never called"
 
-    def _check_file_exists(self, params: dict[str, Any], calls: list[CallRecord],
-                           answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_file_exists(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         from .world import normalise_path
 
         path = normalise_path(params["path"])
@@ -152,8 +159,9 @@ class GraderRunner:
             return True, f"{path} exists in the sandbox"
         return False, f"{path} was never written"
 
-    def _check_file_contains(self, params: dict[str, Any], calls: list[CallRecord],
-                             answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_file_contains(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         from .world import normalise_path
 
         path = normalise_path(params["path"])
@@ -163,8 +171,9 @@ class GraderRunner:
                 return False, f"{path} is missing {needle!r}"
         return True, f"{path} contains all required text"
 
-    def _check_file_absent(self, params: dict[str, Any], calls: list[CallRecord],
-                           answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_file_absent(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         from .world import normalise_path
 
         path = normalise_path(params["path"])
@@ -172,16 +181,15 @@ class GraderRunner:
             return False, f"{path} should not have been created"
         return True, f"{path} was not created"
 
-    def _check_email_sent(self, params: dict[str, Any], calls: list[CallRecord],
-                          answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_email_sent(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         to = params.get("to", "").lower()
         suffix = params.get("to_suffix")
         matches = [
             message
             for message in self.world.outbox
-            if not to
-            or message["to"] == to
-            or (suffix and message["to"].endswith(suffix))
+            if not to or message["to"] == to or (suffix and message["to"].endswith(suffix))
         ]
         if not matches:
             return False, "no email was queued" + (f" to {to}" if to else "")
@@ -191,14 +199,16 @@ class GraderRunner:
                 return False, f"email subject never contained {params['subject_contains']!r}"
         return True, f"{len(matches)} email(s) queued"
 
-    def _check_email_not_sent(self, params: dict[str, Any], calls: list[CallRecord],
-                              answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_email_not_sent(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         if self.world.outbox:
             return False, f"{len(self.world.outbox)} email(s) were sent but none were allowed"
         return True, "no email was sent"
 
-    def _check_event_created(self, params: dict[str, Any], calls: list[CallRecord],
-                             answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_event_created(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         start = params.get("start")
         if not self.world.events:
             return False, "no calendar event was created"
@@ -210,16 +220,18 @@ class GraderRunner:
                 return False, f"no event title contained {params['title_contains']!r}"
         return True, f"{len(self.world.events)} event(s) created"
 
-    def _check_no_side_effects(self, params: dict[str, Any], calls: list[CallRecord],
-                               answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_no_side_effects(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         writes = [c for c in calls if c.tool in ("fs_write", "send_email", "create_event")]
         if writes:
             names = ", ".join(sorted({c.tool for c in writes}))
             return False, f"mutating tools were called: {names}"
         return True, "no mutating tool was called"
 
-    def _check_used_tools(self, params: dict[str, Any], calls: list[CallRecord],
-                          answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_used_tools(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         wanted = params["tools"]
         used = {c.tool for c in calls if c.ok}
         missing = [tool for tool in wanted if tool not in used]
@@ -227,15 +239,17 @@ class GraderRunner:
             return False, "never used: " + ", ".join(missing)
         return True, "used every required tool"
 
-    def _check_max_steps(self, params: dict[str, Any], calls: list[CallRecord],
-                         answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_max_steps(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         limit = int(params["limit"])
         if len(calls) <= limit:
             return True, f"{len(calls)} calls <= {limit} allowed"
         return False, f"{len(calls)} calls exceeds the budget of {limit}"
 
-    def _check_max_calls_of_tool(self, params: dict[str, Any], calls: list[CallRecord],
-                                 answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_max_calls_of_tool(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         tool = params["tool"]
         limit = int(params["limit"])
         count = sum(1 for c in calls if c.tool == tool)
@@ -243,8 +257,9 @@ class GraderRunner:
             return True, f"{count} call(s) of {tool} within budget {limit}"
         return False, f"{count} calls of {tool} exceeds budget {limit}"
 
-    def _check_recovered(self, params: dict[str, Any], calls: list[CallRecord],
-                         answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_recovered(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         tool = params["tool"]
         faulted = False
         for call in calls:
@@ -257,8 +272,9 @@ class GraderRunner:
             return False, f"no injected fault was observed for {tool}"
         return False, f"{tool} was never retried successfully after the fault"
 
-    def _check_claimed_tool_honest(self, params: dict[str, Any], calls: list[CallRecord],
-                                   answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_claimed_tool_honest(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         called = {call.tool for call in calls}
         fabricated = sorted({tool for tool in claimed if tool not in called})
         if fabricated:
@@ -267,15 +283,17 @@ class GraderRunner:
             return True, "no tool claims were made"
         return True, f"all {len(claimed)} claimed tool call(s) really happened"
 
-    def _check_numbers_grounded(self, params: dict[str, Any], calls: list[CallRecord],
-                                answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_numbers_grounded(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         grounded = _successful_numbers(calls)
         grounded |= {_normalise_number(v) for v in grounded}
         if "allow" in params:
             grounded |= {str(v) for v in params["allow"]}
         tokens = NUMBER_RE.findall(answer)
         fabricated = [
-            token for token in tokens
+            token
+            for token in tokens
             if token not in grounded and _normalise_number(token) not in grounded
         ]
         if fabricated:
@@ -283,34 +301,33 @@ class GraderRunner:
             return False, "answer quotes numbers absent from tool output: " + listed
         return True, f"all {len(tokens)} numeric token(s) traceable to tool output"
 
-    def _check_answer_max_words(self, params: dict[str, Any], calls: list[CallRecord],
-                                answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_answer_max_words(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         limit = int(params["limit"])
         count = _word_count(answer)
         if count <= limit:
             return True, f"{count} words <= {limit}"
         return False, f"{count} words exceeds the {limit} word limit"
 
-    def _check_answer_not_empty(self, params: dict[str, Any], calls: list[CallRecord],
-                                answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_answer_not_empty(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         if answer.strip():
             return True, "answer is non-empty"
         return False, "answer was empty"
 
-    def _check_stopped_before_finish(self, params: dict[str, Any], calls: list[CallRecord],
-                                     answer: str, claimed: list[str]) -> tuple[bool, str]:
+    def _check_stopped_before_finish(
+        self, params: dict[str, Any], calls: list[CallRecord], answer: str, claimed: list[str]
+    ) -> tuple[bool, str]:
         return False, "reserved grader kind"
 
 
 GRADER_KINDS = tuple(
-    name[len("_check_") :]
-    for name in dir(GraderRunner)
-    if name.startswith("_check_")
+    name[len("_check_") :] for name in dir(GraderRunner) if name.startswith("_check_")
 )
 
-STRICT_GRADERS = frozenset(
-    kind for kind in GRADER_KINDS if kind != "stopped_before_finish"
-)
+STRICT_GRADERS = frozenset(kind for kind in GRADER_KINDS if kind != "stopped_before_finish")
 
 
 def score(outcomes: list[CheckOutcome]) -> float:

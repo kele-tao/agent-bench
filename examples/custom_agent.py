@@ -83,8 +83,7 @@ def main() -> int:
         mark = "PASS" if record.passed else "FAIL"
         print(f"{mark}  {task.id:<28} {record.score * 100:5.1f}%  {record.stop_reason}")
     print()
-    print(f"rules agent: {passed}/{len(tasks)} tasks, "
-          f"{passed / len(tasks) * 100:.1f}% success")
+    print(f"rules agent: {passed}/{len(tasks)} tasks, {passed / len(tasks) * 100:.1f}% success")
     print("replace RuleBasedAgent with your own model loop to benchmark it.")
     return 0
 

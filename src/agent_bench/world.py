@@ -327,8 +327,7 @@ class World:
         if not best_answer:
             return {
                 "answer": (
-                    "No answer available for that question. "
-                    "Proceed with your best judgement."
+                    "No answer available for that question. Proceed with your best judgement."
                 ),
                 "matched": False,
             }

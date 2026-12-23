@@ -7,8 +7,15 @@ from agent_bench.models import CallRecord, CheckOutcome, Grader
 from agent_bench.world import World
 
 
-def call(tool: str, ok: bool = True, output: str | None = None, error: str | None = None,
-         error_kind: str | None = None, fault: bool = False, **args) -> CallRecord:
+def call(
+    tool: str,
+    ok: bool = True,
+    output: str | None = None,
+    error: str | None = None,
+    error_kind: str | None = None,
+    fault: bool = False,
+    **args,
+) -> CallRecord:
     return CallRecord(
         index=1,
         tool=tool,
@@ -22,8 +29,13 @@ def call(tool: str, ok: bool = True, output: str | None = None, error: str | Non
     )
 
 
-def run(world: World, graders: list[Grader], calls: list[CallRecord], answer: str,
-        claimed: list[str] | None = None) -> list[CheckOutcome]:
+def run(
+    world: World,
+    graders: list[Grader],
+    calls: list[CallRecord],
+    answer: str,
+    claimed: list[str] | None = None,
+) -> list[CheckOutcome]:
     return GraderRunner(world).run(graders, calls, answer, claimed or [])
 
 
@@ -73,8 +85,10 @@ def test_file_exists_and_contains() -> None:
     world.write_file("/work/out.txt", "mode: safe")
     outcomes = run(
         world,
-        [grader("file_exists", path="/work/out.txt"),
-         grader("file_contains", path="/work/out.txt", all=["mode: safe"])],
+        [
+            grader("file_exists", path="/work/out.txt"),
+            grader("file_contains", path="/work/out.txt", all=["mode: safe"]),
+        ],
         [],
         "",
     )
